@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="JavaPulse job scheduling and workflow dashboard">
+  <title>JavaPulse | Job Operations</title>
+  <link rel="stylesheet" href="/css/app.css">
+  <script src="/js/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="/"> <span class="brand-mark">JP</span><span>JavaPulse</span></a>
+      <p class="nav-caption">WORKSPACE</p>
+      <a class="nav-link active" href="/">▦ <span>Job operations</span></a>
+      <div class="sidebar-note"><span class="pulse-dot"></span> Engine status <strong id="engine-status">Checking…</strong></div>
+      <div class="sidebar-footer">JAVA 21 · SPRING BOOT</div>
+    </aside>
+    <main class="main-content">
+      <header class="topbar">
+        <div><p class="eyebrow">CONTROL CENTER</p><h1>Job operations</h1><p class="subtitle">Create, execute, and monitor background jobs.</p></div>
+        <button class="button button-primary" id="refresh-button" type="button">↻ Refresh</button>
+      </header>
+      <section class="metric-grid" aria-label="Job metrics">
+        <article class="metric-card"><span>Total jobs</span><strong id="metric-total">0</strong><small>All submitted jobs</small></article>
+        <article class="metric-card"><span>Running</span><strong id="metric-running">0</strong><small>Currently executing</small></article>
+        <article class="metric-card"><span>Succeeded</span><strong id="metric-succeeded">0</strong><small>Completed successfully</small></article>
+        <article class="metric-card"><span>Failed</span><strong id="metric-failed">0</strong><small>Exhausted retry attempts</small></article>
+      </section>
+      <section class="content-grid">
+        <article class="panel create-panel">
+          <div class="panel-heading"><div><p class="eyebrow">NEW TASK</p><h2>Submit a job</h2></div><span class="panel-icon">＋</span></div>
+          <form id="job-form">
+            <label for="job-name">Job name</label><input id="job-name" name="name" maxlength="100" required placeholder="e.g. Welcome message">
+            <label for="job-handler">Handler</label>
+            <select id="job-handler" name="handler"><option value="echo">Echo message</option><option value="uppercase">Convert text to uppercase</option><option value="simulate-failure">Simulate failure (retry demo)</option></select>
+            <label for="job-payload">Payload (JSON)</label><textarea id="job-payload" name="payload" rows="4">{ "message": "Hello JavaPulse" }</textarea>
+            <div class="form-row">
+              <div><label for="job-priority">Priority</label><select id="job-priority" name="priority"><option>NORMAL</option><option>LOW</option><option>HIGH</option><option>CRITICAL</option></select></div>
+              <div><label for="job-attempts">Max attempts</label><input id="job-attempts" name="maxAttempts" type="number" min="1" max="10" value="3"></div>
+            </div>
+            <button class="button button-primary submit-button" type="submit">Submit job <span>→</span></button>
+            <p id="form-message" class="form-message" role="status"></p>
+          </form>
+        </article>
+        <article class="panel jobs-panel">
+          <div class="panel-heading"><div><p class="eyebrow">LIVE ACTIVITY</p><h2>Recent jobs</h2></div><span class="live-label"><i></i> LIVE</span></div>
+          <div class="table-wrap"><table><thead><tr><th>JOB</th><th>PRIORITY</th><th>STATUS</th><th>ATTEMPT</th><th>RESULT / ERROR</th><th></th></tr></thead><tbody id="jobs-table"><tr><td colspan="6" class="empty-state">Loading jobs…</td></tr></tbody></table></div>
+          <p class="table-footnote">The dashboard refreshes automatically every 3 seconds.</p>
+        </article>
+      </section>
+      <footer>JavaPulse · Full-stack Java engineering project <span>API: /api/v1/jobs</span></footer>
+    </main>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
