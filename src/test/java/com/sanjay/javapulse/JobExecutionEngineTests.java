@@ -4,6 +4,7 @@ import com.sanjay.javapulse.application.JobExecutionService;
 import com.sanjay.javapulse.application.JobSnapshot;
 import com.sanjay.javapulse.domain.JobPriority;
 import com.sanjay.javapulse.domain.JobStatus;
+import com.sanjay.javapulse.infrastructure.persistence.JobJpaRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -22,6 +23,9 @@ class JobExecutionEngineTests {
 
     @Autowired
     private JobExecutionService jobs;
+
+    @Autowired
+    private JobJpaRepository jobRepository;
 
     @Test
     void echoJobEventuallySucceedsAndStoresItsResult() {
@@ -85,6 +89,23 @@ class JobExecutionEngineTests {
             assertThat(failedAgain.status()).isEqualTo(JobStatus.FAILED);
             assertThat(failedAgain.attempt()).isEqualTo(1);
         });
+    }
+
+    @Test
+    void submittedJobIsStoredInTheDatabase() {
+        JobSnapshot submitted = jobs.submit(
+                "Persistence test",
+                "Verifies durable job record",
+                "echo",
+                Map.of("message", "persisted"),
+                JobPriority.NORMAL,
+                1
+        );
+
+        await().atMost(Duration.ofSeconds(5)).untilAsserted(() ->
+                assertThat(jobRepository.findById(submitted.id())).isPresent());
+        assertThat(jobRepository.findById(submitted.id()).orElseThrow().getName())
+                .isEqualTo("Persistence test");
     }
 
     @Test
