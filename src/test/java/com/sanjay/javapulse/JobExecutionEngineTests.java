@@ -1,0 +1,71 @@
+package com.sanjay.javapulse;
+
+import com.sanjay.javapulse.application.JobExecutionService;
+import com.sanjay.javapulse.application.JobSnapshot;
+import com.sanjay.javapulse.domain.JobPriority;
+import com.sanjay.javapulse.domain.JobStatus;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+
+import java.time.Duration;
+import java.util.Map;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+
+@SpringBootTest
+class JobExecutionEngineTests {
+
+    @Autowired
+    private JobExecutionService jobs;
+
+    @Test
+    void echoJobEventuallySucceedsAndStoresItsResult() {
+        JobSnapshot submitted = jobs.submit(
+                "Engine success test",
+                "Verifies asynchronous execution",
+                "echo",
+                Map.of("message", "engine-test-result"),
+                JobPriority.HIGH,
+                1
+        );
+
+        await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> {
+            JobSnapshot completed = jobs.findById(submitted.id());
+            assertThat(completed.status()).isEqualTo(JobStatus.SUCCEEDED);
+            assertThat(completed.attempt()).isEqualTo(1);
+            assertThat(completed.result()).isEqualTo("engine-test-result");
+            assertThat(completed.completedAt()).isNotNull();
+        });
+    }
+
+    @Test
+    void failingJobStopsAfterConfiguredMaximumAttempts() {
+        JobSnapshot submitted = jobs.submit(
+                "Engine retry test",
+                "Verifies bounded retries",
+                "simulate-failure",
+                Map.of(),
+                JobPriority.NORMAL,
+                2
+        );
+
+        await().atMost(Duration.ofSeconds(8)).untilAsserted(() -> {
+            JobSnapshot failed = jobs.findById(submitted.id());
+            assertThat(failed.status()).isEqualTo(JobStatus.FAILED);
+            assertThat(failed.attempt()).isEqualTo(2);
+            assertThat(failed.error()).contains("intentionally");
+            assertThat(failed.completedAt()).isNotNull();
+        });
+    }
+
+    @Test
+    void unknownJobIdentifierReturnsNotFound() {
+        UUID unknownId = UUID.randomUUID();
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> jobs.findById(unknownId))
+                .isInstanceOf(com.sanjay.javapulse.application.JobNotFoundException.class);
+    }
+}
