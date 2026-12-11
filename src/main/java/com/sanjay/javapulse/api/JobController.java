@@ -47,4 +47,9 @@ public class JobController {
     public JobSnapshot cancel(@PathVariable UUID id) {
         return jobs.cancel(id);
     }
+
+    @PostMapping("/{id}/retry")
+    public JobSnapshot retry(@PathVariable UUID id) {
+        return jobs.retry(id);
+    }
 }
