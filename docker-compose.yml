@@ -1,0 +1,36 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: javapulse-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: javapulse
+      POSTGRES_USER: javapulse
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-javapulse_local}
+    ports:
+      - "5432:5432"
+    volumes:
+      - javapulse-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U javapulse -d javapulse"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build: .
+    container_name: javapulse-app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/javapulse
+      SPRING_DATASOURCE_USERNAME: javapulse
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-javapulse_local}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+    ports:
+      - "8080:8080"
+
+volumes:
+  javapulse-postgres-data:
