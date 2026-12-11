@@ -108,6 +108,26 @@ public class JobExecutionService {
         return record.snapshot();
     }
 
+    public JobSnapshot retry(UUID id) {
+        JobRecord record = jobs.get(id);
+        if (record == null) {
+            throw new JobNotFoundException(id);
+        }
+        synchronized (record) {
+            if (record.status != JobStatus.FAILED) {
+                throw new IllegalStateException("Only failed jobs can be retried manually");
+            }
+            record.status = JobStatus.QUEUED;
+            record.attempt = 0;
+            record.startedAt = null;
+            record.completedAt = null;
+            record.result = null;
+            record.error = null;
+        }
+        enqueue(record);
+        return record.snapshot();
+    }
+
     private void enqueue(JobRecord record) {
         queue.offer(new QueuedJob(record.definition.id(), record.definition.priority(),
                 sequence.getAndIncrement()));
