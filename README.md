@@ -58,7 +58,7 @@ The initial architecture is a modular monolith. This keeps development and local
 
 ## Planned capabilities
 
-- Create, validate, schedule, start, and cancel jobs
+- Create, validate, schedule, start, cancel, and manually retry failed jobs
 - One-time and recurring schedules
 - Priority-aware job execution
 - Configurable retry limits and backoff
@@ -150,6 +150,14 @@ Cancel a queued or retry-waiting job:
 ```bash
 curl -X POST http://localhost:8080/api/v1/jobs/<job-id>/cancel
 ```
+
+Manually retry a failed job:
+
+```bash
+curl -X POST http://localhost:8080/api/v1/jobs/<job-id>/retry
+```
+
+Manual retry resets the attempt counter and starts a new execution cycle for the same job ID.
 
 Available demonstration handlers are `echo`, `uppercase`, and `simulate-failure`. The failure handler intentionally throws an exception so the retry policy can be observed.
 
