@@ -3,6 +3,8 @@ package com.sanjay.javapulse.application;
 import com.sanjay.javapulse.domain.JobDefinition;
 import com.sanjay.javapulse.domain.JobPriority;
 import com.sanjay.javapulse.domain.JobStatus;
+import com.sanjay.javapulse.infrastructure.persistence.JobEntity;
+import com.sanjay.javapulse.infrastructure.persistence.JobJpaRepository;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.springframework.stereotype.Service;
@@ -27,6 +29,7 @@ import java.util.concurrent.atomic.AtomicLong;
 @Service
 public class JobExecutionService {
     private final JobHandlerRegistry handlers;
+    private final JobJpaRepository repository;
     private final Map<UUID, JobRecord> jobs = new ConcurrentHashMap<>();
     private final AtomicLong sequence = new AtomicLong();
 
@@ -46,12 +49,25 @@ public class JobExecutionService {
     private volatile boolean running = true;
     private Thread dispatcher;
 
-    public JobExecutionService(JobHandlerRegistry handlers) {
+    public JobExecutionService(JobHandlerRegistry handlers, JobJpaRepository repository) {
         this.handlers = handlers;
+        this.repository = repository;
     }
 
     @PostConstruct
     void start() {
+        repository.findAll().forEach(entity -> {
+            JobRecord record = new JobRecord(entity);
+            if (record.status == JobStatus.QUEUED || record.status == JobStatus.RUNNING
+                    || record.status == JobStatus.RETRY_WAIT) {
+                record.status = JobStatus.QUEUED;
+                persist(record);
+                jobs.put(entity.getId(), record);
+                enqueue(record);
+            } else {
+                jobs.put(entity.getId(), record);
+            }
+        });
         dispatcher = Thread.ofVirtual().name("javapulse-dispatcher").start(() -> {
             while (running) {
                 try {
@@ -73,6 +89,7 @@ public class JobExecutionService {
         JobDefinition definition = JobDefinition.create(name, description, payload, priority, maxAttempts);
         JobRecord record = new JobRecord(definition, handler);
         jobs.put(definition.id(), record);
+        persist(record);
         enqueue(record);
         return record.snapshot();
     }
@@ -101,6 +118,7 @@ public class JobExecutionService {
             if (record.status == JobStatus.QUEUED || record.status == JobStatus.RETRY_WAIT) {
                 record.status = JobStatus.CANCELLED;
                 record.completedAt = Instant.now();
+                persist(record);
             } else if (record.status == JobStatus.RUNNING) {
                 throw new IllegalStateException("A running job cannot be cancelled in this version");
             }
@@ -123,6 +141,7 @@ public class JobExecutionService {
             record.completedAt = null;
             record.result = null;
             record.error = null;
+            persist(record);
         }
         enqueue(record);
         return record.snapshot();
@@ -143,6 +162,7 @@ public class JobExecutionService {
             record.status = JobStatus.RUNNING;
             record.attempt++;
             if (record.startedAt == null) record.startedAt = Instant.now();
+            persist(record);
         }
 
         try {
@@ -152,6 +172,7 @@ public class JobExecutionService {
                 record.status = JobStatus.SUCCEEDED;
                 record.completedAt = Instant.now();
                 record.error = null;
+                persist(record);
             }
         } catch (Exception failure) {
             synchronized (record) {
@@ -164,6 +185,7 @@ public class JobExecutionService {
                         synchronized (record) {
                             if (record.status != JobStatus.RETRY_WAIT) return;
                             record.status = JobStatus.QUEUED;
+                            persist(record);
                         }
                         enqueue(record);
                     }, delaySeconds, TimeUnit.SECONDS);
@@ -171,8 +193,13 @@ public class JobExecutionService {
                     record.status = JobStatus.FAILED;
                     record.completedAt = Instant.now();
                 }
+                persist(record);
             }
         }
+    }
+
+    private void persist(JobRecord record) {
+        repository.save(record.toEntity());
     }
 
     @PreDestroy
@@ -198,6 +225,26 @@ public class JobExecutionService {
         private JobRecord(JobDefinition definition, String handler) {
             this.definition = definition;
             this.handler = handler;
+        }
+
+        private JobRecord(JobEntity entity) {
+            this.definition = new JobDefinition(entity.getId(), entity.getName(),
+                    entity.getDescription(), entity.getPayload(), entity.getPriority(),
+                    entity.getMaxAttempts(), entity.getCreatedAt());
+            this.handler = entity.getHandler();
+            this.status = entity.getStatus();
+            this.attempt = entity.getAttempt();
+            this.startedAt = entity.getStartedAt();
+            this.completedAt = entity.getCompletedAt();
+            this.result = entity.getResult();
+            this.error = entity.getError();
+        }
+
+        private JobEntity toEntity() {
+            return new JobEntity(definition.id(), definition.name(), definition.description(),
+                    handler, definition.priority(), status, definition.payload(), attempt,
+                    definition.maxAttempts(), definition.createdAt(), startedAt, completedAt,
+                    result, error);
         }
 
         private synchronized JobSnapshot snapshot() {
