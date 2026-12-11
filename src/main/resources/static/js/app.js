@@ -28,13 +28,15 @@ function renderJobs(jobs) {
   body.innerHTML = jobs.map(job => {
     const detail = job.result || job.error || '—';
     const canCancel = ['QUEUED', 'RETRY_WAIT'].includes(job.status);
+    const canRetry = job.status === 'FAILED';
     return `<tr>
       <td><span class="job-name">${escapeHtml(job.name)}</span><span class="job-id">${escapeHtml(job.id.slice(0, 8))}</span></td>
       <td class="priority">${escapeHtml(job.priority)}</td>
       <td><span class="status ${escapeHtml(job.status)}">${escapeHtml(job.status)}</span></td>
       <td>${job.attempt}/${job.maxAttempts}</td>
       <td title="${escapeHtml(detail)}">${escapeHtml(detail.length > 34 ? detail.slice(0, 34) + '…' : detail)}</td>
-      <td>${canCancel ? `<button class="action-button" data-cancel="${escapeHtml(job.id)}">Cancel</button>` : ''}</td>
+      <td>${canCancel ? `<button class="action-button" data-cancel="${escapeHtml(job.id)}">Cancel</button>` : ''}
+        ${canRetry ? `<button class="action-button" data-retry="${escapeHtml(job.id)}">Retry</button>` : ''}</td>
     </tr>`;
   }).join('');
 }
@@ -101,13 +103,17 @@ $('#job-form').addEventListener('submit', async (event) => {
 });
 
 $('#jobs-table').addEventListener('click', async (event) => {
-  const button = event.target.closest('[data-cancel]');
-  if (!button) return;
+  const cancelButton = event.target.closest('[data-cancel]');
+  const retryButton = event.target.closest('[data-retry]');
+  if (!cancelButton && !retryButton) return;
+  const isRetry = Boolean(retryButton);
+  const jobId = isRetry ? retryButton.dataset.retry : cancelButton.dataset.cancel;
   try {
-    const response = await fetch(`${API}/jobs/${button.dataset.cancel}/cancel`, { method: 'POST' });
+    const action = isRetry ? 'retry' : 'cancel';
+    const response = await fetch(`${API}/jobs/${jobId}/${action}`, { method: 'POST' });
     const data = await response.json();
-    if (!response.ok) throw new Error(data.error || 'Unable to cancel job');
-    showToast('Job cancelled');
+    if (!response.ok) throw new Error(data.error || `Unable to ${action} job`);
+    showToast(isRetry ? 'Job queued for retry' : 'Job cancelled');
     await refreshJobs();
   } catch (error) {
     showToast(error.message);
