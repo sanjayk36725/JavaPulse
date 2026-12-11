@@ -123,6 +123,36 @@ The layout will be expanded as each layer is implemented. The frontend may initi
 - [x] Initial REST API integration tests (execution engine coverage to expand)
 - [x] Dockerfile and GitHub Actions Maven CI workflow
 
+## API quick start
+
+Create a job:
+
+```bash
+curl -X POST http://localhost:8080/api/v1/jobs \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Welcome task","handler":"echo","payload":{"message":"Hello from JavaPulse"},"priority":"HIGH","maxAttempts":3}'
+```
+
+List jobs:
+
+```bash
+curl http://localhost:8080/api/v1/jobs
+```
+
+Read one job using its returned UUID:
+
+```bash
+curl http://localhost:8080/api/v1/jobs/<job-id>
+```
+
+Cancel a queued or retry-waiting job:
+
+```bash
+curl -X POST http://localhost:8080/api/v1/jobs/<job-id>/cancel
+```
+
+Available demonstration handlers are `echo`, `uppercase`, and `simulate-failure`. The failure handler intentionally throws an exception so the retry policy can be observed.
+
 ## Run locally
 
 Requirements: JDK 21+ and Maven 3.9+.
