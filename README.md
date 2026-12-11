@@ -101,7 +101,7 @@ The layout will be expanded as each layer is implemented. The frontend may initi
 
 ## Current implementation status
 
-**Completed — project foundation and initial domain model**
+**Completed — project foundation, domain model, first execution engine, REST API, and web dashboard**
 
 - [x] Repository and project documentation
 - [x] Maven project using Java 21 and Spring Boot
@@ -113,17 +113,17 @@ The layout will be expanded as each layer is implemented. The frontend may initi
 
 **Planned — not yet implemented**
 
-- [ ] HTML/CSS/JavaScript dashboard
-- [ ] Job submission and execution engine
-- [ ] Priority queue, virtual-thread execution, and retry handling
-- [ ] REST endpoints for job management
+- [x] HTML/CSS/JavaScript dashboard (initial job operations screen)
+- [x] Job submission and in-memory execution engine
+- [x] Priority queue, Java 21 virtual-thread execution, and bounded exponential retry
+- [x] REST endpoints for job management
 - [ ] PostgreSQL persistence
 - [ ] Authentication and authorization
 - [ ] Redis and Kafka integrations
-- [ ] Automated test coverage for the execution engine
-- [ ] Docker and CI workflow
+- [x] Initial REST API integration tests (execution engine coverage to expand)
+- [x] Dockerfile and GitHub Actions Maven CI workflow
 
-## Run the backend locally
+## Run locally
 
 Requirements: JDK 21+ and Maven 3.9+.
 
