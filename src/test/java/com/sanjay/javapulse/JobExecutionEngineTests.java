@@ -62,6 +62,30 @@ class JobExecutionEngineTests {
     }
 
     @Test
+    void failedJobCanBeManuallyRetried() {
+        JobSnapshot submitted = jobs.submit(
+                "Engine manual retry test",
+                "Verifies manual retry of a terminal failure",
+                "simulate-failure",
+                Map.of(),
+                JobPriority.NORMAL,
+                1
+        );
+
+        await().atMost(Duration.ofSeconds(5)).untilAsserted(() ->
+                assertThat(jobs.findById(submitted.id()).status()).isEqualTo(JobStatus.FAILED));
+
+        JobSnapshot retried = jobs.retry(submitted.id());
+        assertThat(retried.status()).isIn(JobStatus.QUEUED, JobStatus.RUNNING);
+
+        await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> {
+            JobSnapshot failedAgain = jobs.findById(submitted.id());
+            assertThat(failedAgain.status()).isEqualTo(JobStatus.FAILED);
+            assertThat(failedAgain.attempt()).isEqualTo(1);
+        });
+    }
+
+    @Test
     void unknownJobIdentifierReturnsNotFound() {
         UUID unknownId = UUID.randomUUID();
 
