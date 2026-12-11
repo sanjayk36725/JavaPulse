@@ -31,7 +31,7 @@ public class JobEntity {
     @Column(nullable = false, length = 20)
     private JobStatus status;
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(columnDefinition = "jsonb")
+    @Column
     private Map<String, Object> payload;
     @Column(nullable = false)
     private int attempt;
