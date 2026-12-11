@@ -1,6 +1,8 @@
 package com.sanjay.javapulse.domain;
 
 import java.time.Instant;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -26,7 +28,7 @@ public record JobDefinition(
         }
         name = name.trim();
 
-        payload = payload == null ? Map.of() : Map.copyOf(payload);
+        payload = payload == null ? Map.of() : Collections.unmodifiableMap(new LinkedHashMap<>(payload));
         priority = Objects.requireNonNull(priority, "Job priority is required");
 
         if (maxAttempts < 1) {
