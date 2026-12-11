@@ -19,7 +19,7 @@ JavaPulse will provide a web dashboard where users can create jobs, configure sc
 | Modern Java | Java 21, virtual threads, concurrency utilities, executor services | Concurrent job execution |
 | Enterprise Java concepts | JDBC, connection pooling, transactions, servlet/HTTP concepts | Understand database and web application foundations |
 | Backend framework | Spring Boot, Spring MVC, Spring Validation | Application configuration and REST services |
-| Persistence | Spring Data JPA, Hibernate, PostgreSQL, SQL | Durable job definitions and execution history |
+| Persistence | Spring Data JPA, Hibernate, PostgreSQL, Flyway, SQL | Durable job definitions and execution state with schema migrations |
 | Security | Spring Security, authentication, authorization, password hashing | Protect dashboard and APIs |
 | Integration | REST, HTTP, JSON, Redis, Apache Kafka | External communication, caching, and event-driven processing |
 | Testing | JUnit 5, Mockito, Spring Boot Test | Unit, integration, and API tests |
@@ -66,7 +66,7 @@ The initial architecture is a modular monolith. This keeps development and local
 - Multi-step workflows and dependencies
 - Concurrent execution using Java 21 virtual threads
 - Dashboard with job status, filters, and execution details
-- Persistent storage with PostgreSQL
+- Persistent storage with PostgreSQL and restart recovery
 - Authentication and role-based authorization
 - Redis caching and Kafka event integration
 - Metrics, logs, health checks, and containerized deployment
@@ -117,7 +117,7 @@ The layout will be expanded as each layer is implemented. The frontend may initi
 - [x] Job submission and in-memory execution engine
 - [x] Priority queue, Java 21 virtual-thread execution, and bounded exponential retry
 - [x] REST endpoints for job management
-- [ ] PostgreSQL persistence
+- [x] PostgreSQL persistence with Spring Data JPA and Flyway migrations
 - [ ] Authentication and authorization
 - [ ] Redis and Kafka integrations
 - [x] Initial REST API integration tests (execution engine coverage to expand)
@@ -163,7 +163,17 @@ Available demonstration handlers are `echo`, `uppercase`, and `simulate-failure`
 
 ## Run locally
 
-Requirements: JDK 21+ and Maven 3.9+.
+Requirements: Docker with Compose (recommended), or JDK 21+, Maven 3.9+, and a local PostgreSQL 17+ instance.
+
+Start PostgreSQL and the application together:
+
+```bash
+docker compose up --build
+```
+
+Open `http://localhost:8080` in your browser. The dashboard is served by Spring Boot.
+
+For local development with an already-running PostgreSQL database:
 
 ```bash
 mvn spring-boot:run
@@ -175,11 +185,13 @@ Check application health:
 curl http://localhost:8080/api/v1/health
 ```
 
-Run tests:
+Run tests (the test profile uses an isolated in-memory H2 database):
 
 ```bash
-mvn test
+mvn clean verify
 ```
+
+The default local Compose credentials are for development only. Set `POSTGRES_PASSWORD` to a strong value before using the stack outside a local machine.
 
 ## Development principles
 
