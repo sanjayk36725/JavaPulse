@@ -1,53 +1,129 @@
 # JavaPulse
 
-**JavaPulse** is an extensible Java platform for defining, scheduling, executing, and monitoring background jobs and multi-step workflows.
+**JavaPulse** is a full-stack Java application for defining, scheduling, executing, and monitoring background jobs and multi-step workflows. It is designed as one integrated portfolio project that demonstrates frontend development, core Java, enterprise Java, backend engineering, databases, testing, and deployment.
 
-The project is being developed incrementally, with a focus on reliable job execution, concurrency, observability, and clean backend architecture.
+The project will grow incrementally. Features listed as planned are not claimed to be implemented yet.
+
+## Product scope
+
+JavaPulse will provide a web dashboard where users can create jobs, configure schedules and priorities, start or cancel executions, inspect execution history, and monitor workflow status. The browser UI will communicate with the Java backend through REST APIs.
+
+## Technology roadmap
+
+| Layer | Technologies | Purpose |
+|---|---|---|
+| Frontend fundamentals | HTML5, CSS3, JavaScript (ES6+) | Semantic pages, responsive layouts, browser-side interaction |
+| Frontend integration | Fetch API, JSON, form validation | Communicate with backend REST endpoints |
+| Optional advanced UI | React.js | Component-based dashboard after the vanilla frontend is established |
+| Core Java | OOP, classes/records, interfaces, Collections, Generics, Streams, Optional, exceptions, date/time API, file I/O | Strong Java fundamentals |
+| Modern Java | Java 21, virtual threads, concurrency utilities, executor services | Concurrent job execution |
+| Enterprise Java concepts | JDBC, connection pooling, transactions, servlet/HTTP concepts | Understand database and web application foundations |
+| Backend framework | Spring Boot, Spring MVC, Spring Validation | Application configuration and REST services |
+| Persistence | Spring Data JPA, Hibernate, PostgreSQL, SQL | Durable job definitions and execution history |
+| Security | Spring Security, authentication, authorization, password hashing | Protect dashboard and APIs |
+| Integration | REST, HTTP, JSON, Redis, Apache Kafka | External communication, caching, and event-driven processing |
+| Testing | JUnit 5, Mockito, Spring Boot Test | Unit, integration, and API tests |
+| Build and delivery | Maven, Git, GitHub, Docker, CI workflows | Repeatable builds and deployment |
+| Operations | Spring Boot Actuator, structured logging, metrics, health checks | Diagnose and monitor the application |
+
+Technologies will be introduced when a real project feature needs them. We will avoid adding dependencies that the application does not use.
+
+## Planned application architecture
+
+```text
+Browser
+  |
+  | HTML + CSS + JavaScript (React may be added later)
+  | HTTP / JSON
+  v
+Spring Boot REST API
+  |
+  +--> Security and validation
+  |
+  +--> Job and workflow services
+  |       |
+  |       +--> Priority queue and Java concurrency
+  |       +--> Retry and scheduling policies
+  |
+  +--> Persistence layer (Spring Data JPA / Hibernate)
+  |       |
+  |       +--> PostgreSQL
+  |
+  +--> Optional infrastructure integrations
+          +--> Redis
+          +--> Apache Kafka
+```
+
+The initial architecture is a modular monolith. This keeps development and local setup manageable while allowing clear boundaries between API, domain, application services, and infrastructure.
 
 ## Planned capabilities
 
-- One-time and recurring job scheduling
+- Create, validate, schedule, start, and cancel jobs
+- One-time and recurring schedules
 - Priority-aware job execution
-- Configurable retry and backoff policies
+- Configurable retry limits and backoff
 - Execution history and lifecycle tracking
-- Workflow dependencies
-- Concurrent processing with Java virtual threads
-- REST API and validation
-- Persistent job storage with PostgreSQL
-- Redis and Kafka integration
-- Authentication, authorization, metrics, and health checks
+- Multi-step workflows and dependencies
+- Concurrent execution using Java 21 virtual threads
+- Dashboard with job status, filters, and execution details
+- Persistent storage with PostgreSQL
+- Authentication and role-based authorization
+- Redis caching and Kafka event integration
+- Metrics, logs, health checks, and containerized deployment
 
-## Technology baseline
+## Repository layout target
 
-| Area | Technology |
-|---|---|
-| Language | Java 21 |
-| Backend | Spring Boot 3.5.x |
-| Build | Maven |
-| API | Spring Web |
-| Validation | Jakarta Bean Validation |
-| Monitoring | Spring Boot Actuator |
-| Testing | JUnit 5, Spring Boot Test |
-| Planned storage | PostgreSQL |
-| Planned messaging/cache | Apache Kafka, Redis |
+```text
+JavaPulse/
+  frontend/
+    index.html
+    css/
+    js/
+  src/
+    main/
+      java/com/sanjay/javapulse/
+        api/
+        application/
+        domain/
+        infrastructure/
+        security/
+      resources/
+        application.yml
+    test/
+      java/com/sanjay/javapulse/
+  pom.xml
+  Dockerfile
+  docker-compose.yml
+  README.md
+```
 
-> Dependency versions will be upgraded deliberately and kept compatible as each integration is introduced.
+The layout will be expanded as each layer is implemented. The frontend may initially be served as static files and later be separated into a React application if that improves the design.
 
-## Current status
+## Current implementation status
 
-**Milestone 1 — Project foundation**
+**Completed — project foundation and initial domain model**
 
 - [x] Repository and project documentation
-- [x] Maven application scaffold
-- [x] Spring Boot entry point
-- [x] Health endpoint
-- [x] Initial application test
-- [ ] Core job domain model
-- [ ] In-memory execution engine
-- [ ] Scheduling and retry policies
-- [ ] Persistence and REST management API
+- [x] Maven project using Java 21 and Spring Boot
+- [x] Spring Boot application entry point
+- [x] Initial health endpoint
+- [x] Initial Spring context test source
+- [x] Job status and priority domain types
+- [x] Job definition and execution records
 
-## Run locally
+**Planned — not yet implemented**
+
+- [ ] HTML/CSS/JavaScript dashboard
+- [ ] Job submission and execution engine
+- [ ] Priority queue, virtual-thread execution, and retry handling
+- [ ] REST endpoints for job management
+- [ ] PostgreSQL persistence
+- [ ] Authentication and authorization
+- [ ] Redis and Kafka integrations
+- [ ] Automated test coverage for the execution engine
+- [ ] Docker and CI workflow
+
+## Run the backend locally
 
 Requirements: JDK 21+ and Maven 3.9+.
 
@@ -67,30 +143,17 @@ Run tests:
 mvn test
 ```
 
-## Project structure
+## Development principles
 
-```text
-src/
-  main/
-    java/com/sanjay/javapulse/
-      JavaPulseApplication.java
-      api/
-        HealthController.java
-    resources/
-      application.yml
-  test/
-    java/com/sanjay/javapulse/
-      JavaPulseApplicationTests.java
-```
+1. Build complete features in small, reviewable milestones.
+2. Keep domain logic independent from web and infrastructure code.
+3. Validate all external input at the API boundary.
+4. Make job state transitions explicit and testable.
+5. Bound retries and make failures observable.
+6. Protect secrets and never commit credentials.
+7. Add tests for behavior; do not mark tests as passing unless they have actually been run.
+8. Keep documentation aligned with the code that exists.
 
-## Design principles
+## Project status
 
-1. Keep job definitions separate from individual execution attempts.
-2. Make job state transitions explicit and testable.
-3. Never rely on in-memory state for durable guarantees once persistence is introduced.
-4. Make retries bounded and observable.
-5. Keep infrastructure adapters replaceable behind interfaces.
-
-## License
-
-This project is currently provided for learning and portfolio development. A license can be added when the distribution terms are decided.
+JavaPulse is under active development for learning and portfolio demonstration. The roadmap describes intended scope, not a claim that every listed technology or feature is already implemented.
