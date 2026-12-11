@@ -5,6 +5,7 @@ import com.sanjay.javapulse.domain.JobPriority;
 import com.sanjay.javapulse.domain.JobStatus;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -46,7 +47,7 @@ public class JobExecutionService {
     private volatile boolean running = true;
     private Thread dispatcher;
 
-    public JobExecutionService(Map<String, JobHandler> handlers) {
+    public JobExecutionService(@Qualifier("jobHandlers") Map<String, JobHandler> handlers) {
         this.handlers = Map.copyOf(handlers);
     }
 
