@@ -5,7 +5,6 @@ import com.sanjay.javapulse.domain.JobPriority;
 import com.sanjay.javapulse.domain.JobStatus;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -27,7 +26,7 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 @Service
 public class JobExecutionService {
-    private final Map<String, JobHandler> handlers;
+    private final JobHandlerRegistry handlers;
     private final Map<UUID, JobRecord> jobs = new ConcurrentHashMap<>();
     private final AtomicLong sequence = new AtomicLong();
 
@@ -47,8 +46,8 @@ public class JobExecutionService {
     private volatile boolean running = true;
     private Thread dispatcher;
 
-    public JobExecutionService(@Qualifier("jobHandlers") Map<String, JobHandler> handlers) {
-        this.handlers = Map.copyOf(handlers);
+    public JobExecutionService(JobHandlerRegistry handlers) {
+        this.handlers = handlers;
     }
 
     @PostConstruct
@@ -68,7 +67,7 @@ public class JobExecutionService {
 
     public JobSnapshot submit(String name, String description, String handler,
                               Map<String, Object> payload, JobPriority priority, int maxAttempts) {
-        if (!handlers.containsKey(handler)) {
+        if (!handlers.contains(handler)) {
             throw new IllegalArgumentException("Unknown handler: " + handler);
         }
         JobDefinition definition = JobDefinition.create(name, description, payload, priority, maxAttempts);
@@ -127,7 +126,7 @@ public class JobExecutionService {
         }
 
         try {
-            String result = handlers.get(record.handler).execute(record.definition.payload());
+            String result = handlers.getRequired(record.handler).execute(record.definition.payload());
             synchronized (record) {
                 record.result = result;
                 record.status = JobStatus.SUCCEEDED;
